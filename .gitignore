@@ -165,16 +165,28 @@ cython_debug/
 .streamlit/
 
 # Data files (excluding sample data)
+# Note: .gitkeep files are tracked to preserve directory structure
 data/powerball_*.csv
 data/lottery_*.csv
 data/*.joblib
 data/*.pkl
 data/*.pickle
+data/*.parquet
+data/_meta.joblib
 data/backups/*.csv
 data/backups/*.db
+data/backups/*.parquet
+data/exports/*
+!data/exports/.gitkeep
+data/models/*
+!data/models/.gitkeep
 data/model_predictions.db
+data/experiment_tracker.db
 data/prediction_history.joblib
 data/prediction_models.joblib
+# Keep .gitkeep files
+!data/.gitkeep
+!data/backups/.gitkeep
 
 # Logs
 logs/

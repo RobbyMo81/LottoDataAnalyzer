@@ -1,0 +1,34 @@
+# Powerball Insights - Python Dependencies
+# Core Web Framework
+streamlit>=1.28.0
+
+# Data Processing & Analysis
+pandas>=2.0.0
+numpy>=1.24.0
+
+# Machine Learning
+scikit-learn>=1.3.0
+joblib>=1.3.0
+
+# Visualization
+plotly>=5.15.0
+altair>=5.0.0
+matplotlib>=3.7.0
+
+# Database
+# sqlite3 is included in Python standard library
+
+# AI/LLM Integration (Optional)
+openai>=1.0.0
+anthropic>=0.25.0
+
+# Web Scraping & Content Extraction
+trafilatura>=1.6.0
+beautifulsoup4>=4.12.0
+requests>=2.31.0
+
+# Data Formats
+pyarrow>=12.0.0  # For parquet file support
+
+# Utilities
+python-dateutil>=2.8.2
