@@ -3,13 +3,23 @@ import streamlit as st
 import pandas as pd
 from pandas.errors import EmptyDataError, ParserError
 from pathlib import Path
-from core.storage import get_store    # will hold the "current" dataframe
+from .storage import get_store    # will hold the "current" dataframe
+from .config import (
+    DATA_DIR,
+    POWERBALL_HISTORY_CSV,
+    STANDARD_CSV_COLUMNS,
+    WHITE_BALL_MIN,
+    WHITE_BALL_MAX,
+    POWERBALL_MIN,
+    POWERBALL_MAX,
+)
+from .utils import standardize_date_column, format_date_standard
 
 # Priority order for datasets (newest/most complete first)
 DATASET_PATHS = [
-    Path("data/powerball_complete_dataset.csv"),      # Authentic 2025 dataset  
-    Path("data/powerball_history_corrected.csv"),     # Date-corrected dataset
-    Path("data/powerball_history.csv")                # Original dataset
+    DATA_DIR / "powerball_complete_dataset.csv",      # Authentic 2025 dataset
+    DATA_DIR / "powerball_history_corrected.csv",     # Date-corrected dataset
+    POWERBALL_HISTORY_CSV                             # Default dataset
 ]
 DATA_PATH = DATASET_PATHS[0]  # Default to the complete dataset
 MAX_MB = 8
@@ -131,17 +141,27 @@ def render_page() -> None:
                 draw_date = st.date_input("Draw Date", help="Enter the official draw date")
                 
                 # White balls input
-                st.markdown("**White Balls (5 numbers from 1-69):**")
+                st.markdown(f"**White Balls (5 numbers from {WHITE_BALL_MIN}-{WHITE_BALL_MAX}):**")
                 white_cols = st.columns(5)
                 white_balls = []
                 for i, col in enumerate(white_cols):
                     with col:
-                        num = st.number_input(f"Ball {i+1}", min_value=1, max_value=69, 
-                                            value=1, key=f"white_{i}")
+                        num = st.number_input(
+                            f"Ball {i+1}",
+                            min_value=WHITE_BALL_MIN,
+                            max_value=WHITE_BALL_MAX,
+                            value=WHITE_BALL_MIN,
+                            key=f"white_{i}"
+                        )
                         white_balls.append(num)
-                
+
                 # Powerball input
-                powerball = st.number_input("Powerball (1-26)", min_value=1, max_value=26, value=1)
+                powerball = st.number_input(
+                    f"Powerball ({POWERBALL_MIN}-{POWERBALL_MAX})",
+                    min_value=POWERBALL_MIN,
+                    max_value=POWERBALL_MAX,
+                    value=POWERBALL_MIN
+                )
             
             with col2:
                 st.markdown("**Validation:**")
