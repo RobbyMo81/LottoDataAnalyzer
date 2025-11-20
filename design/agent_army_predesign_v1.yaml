@@ -1,0 +1,1095 @@
+---
+metadata:
+  title: "LottoDataAnalyzer Agent Army - Pre-Design Specification v1.0"
+  author: "AI Engineering Team"
+  date: "2025-11-19"
+  status: "DRAFT - PENDING RED TEAM REVIEW"
+  version: "1.0.0"
+  classification: "INTERNAL"
+
+executive_summary:
+  objective: |
+    Transform the LottoDataAnalyzer MVP from a monolithic Streamlit application into a
+    distributed multi-agent system that delivers autonomous operation, fault tolerance,
+    scalability, and continuous learning capabilities.
+
+  scope: |
+    Design and implement an agent-based architecture supporting 8 specialized autonomous
+    agents with message-driven coordination, shared memory, and ML-optimized workflows.
+
+  key_benefits:
+    - "Autonomous data ingestion and quality management"
+    - "Parallel ML training and experimentation"
+    - "Self-healing and fault recovery"
+    - "Real-time prediction generation"
+    - "Scalable distributed processing"
+    - "Continuous learning and adaptation"
+
+architecture_overview:
+  paradigm: "Multi-Agent System (MAS)"
+  coordination_model: "Hybrid (Centralized orchestration + Decentralized execution)"
+  communication_pattern: "Message-Driven Architecture"
+  persistence_layer: "Unified SQLite → PostgreSQL migration path"
+  deployment_model: "Containerized microservices (Docker/K8s ready)"
+
+  core_principles:
+    - "Single Responsibility: Each agent owns one domain"
+    - "Autonomy: Agents make decisions without central approval"
+    - "Resilience: Graceful degradation and self-recovery"
+    - "Observability: All actions logged and traceable"
+    - "Reproducibility: Deterministic behavior with version control"
+
+agent_roster:
+  total_agents: 8
+  categories:
+    data_layer: ["DataIngestionAgent", "DataQualityAgent"]
+    ml_layer: ["MLTrainingAgent", "PredictionAgent", "ExperimentManagementAgent"]
+    interface_layer: ["LLMInterfaceAgent", "VisualizationAgent"]
+    orchestration_layer: ["OrchestratorAgent"]
+
+agents:
+  - id: "A01"
+    name: "OrchestratorAgent"
+    category: "orchestration_layer"
+    priority: "CRITICAL"
+    description: |
+      Master coordinator responsible for agent lifecycle, task scheduling, resource
+      allocation, and global state management. Acts as the central nervous system.
+
+    responsibilities:
+      - "Agent registration, health monitoring, and restart policies"
+      - "Task queue management and priority scheduling"
+      - "Resource allocation and contention resolution"
+      - "Global event bus coordination"
+      - "Dependency graph execution (DAG-based workflows)"
+      - "Deadlock detection and resolution"
+      - "Performance metrics aggregation"
+
+    capabilities:
+      autonomy_level: "HIGH"
+      decision_making: "Rule-based + heuristic optimization"
+      state_persistence: "SQLite (orchestrator.db)"
+      communication_mode: "Publish-Subscribe + RPC"
+      failover: "Hot standby with state replication"
+
+    inputs:
+      - "Agent heartbeat signals"
+      - "Task submission requests from all agents"
+      - "Resource availability metrics"
+      - "System health events"
+
+    outputs:
+      - "Task assignments to agents"
+      - "Resource allocation decisions"
+      - "Agent lifecycle commands (start/stop/restart)"
+      - "System-wide alerts and notifications"
+
+    dependencies:
+      upstream: []
+      downstream: ["ALL_AGENTS"]
+
+    implementation:
+      base_class: "BaseAgent (abstract)"
+      framework: "Custom orchestrator with asyncio"
+      concurrency: "Async event loop"
+      persistence: "SQLAlchemy ORM"
+
+    risks:
+      - risk: "Single point of failure"
+        severity: "CRITICAL"
+        mitigation: "Implement hot standby with leader election (Raft/Paxos)"
+      - risk: "Performance bottleneck at scale"
+        severity: "HIGH"
+        mitigation: "Horizontal scaling with sharding by agent group"
+
+  - id: "A02"
+    name: "DataIngestionAgent"
+    category: "data_layer"
+    priority: "HIGH"
+    description: |
+      Autonomous data acquisition specialist that monitors sources, fetches updates,
+      validates formats, and loads data into the system with zero human intervention.
+
+    responsibilities:
+      - "Monitor lottery data sources (web scraping, API polling)"
+      - "Automatic file format detection and conversion"
+      - "Date standardization and validation"
+      - "Deduplication checks before ingestion"
+      - "Scheduled and event-driven data pulls"
+      - "Backfill historical data gaps"
+
+    capabilities:
+      autonomy_level: "HIGH"
+      decision_making: "Rule-based validation + ML anomaly detection"
+      state_persistence: "SQLite (ingestion_log.db)"
+      communication_mode: "Event emission on new data"
+      scheduling: "Cron-based + reactive triggers"
+
+    inputs:
+      - "Data source URLs and API endpoints"
+      - "File upload events from UI"
+      - "Manual ingestion requests"
+      - "Schedule configurations"
+
+    outputs:
+      - "Validated DataFrames to storage"
+      - "Ingestion success/failure events"
+      - "Data quality alerts"
+      - "Statistics on new records"
+
+    dependencies:
+      upstream: ["OrchestratorAgent"]
+      downstream: ["DataQualityAgent", "MLTrainingAgent"]
+
+    implementation:
+      base_class: "BaseAgent"
+      modules_to_refactor: ["core/ingest.py", "core/csv_formatter.py"]
+      libraries: ["requests", "BeautifulSoup4", "pandas", "validators"]
+      concurrency: "Multi-threaded for parallel source polling"
+
+    risks:
+      - risk: "Source website blocking/rate limiting"
+        severity: "MEDIUM"
+        mitigation: "Rotate user agents, implement exponential backoff, cache responses"
+      - risk: "Format changes breaking parser"
+        severity: "MEDIUM"
+        mitigation: "Schema versioning, fallback parsers, alert on parse failures"
+
+  - id: "A03"
+    name: "DataQualityAgent"
+    category: "data_layer"
+    priority: "HIGH"
+    description: |
+      Data quality guardian that continuously monitors, validates, repairs, and reports
+      on data integrity. Inherits from existing DataMaintenanceAgent.
+
+    responsibilities:
+      - "Duplicate detection and removal"
+      - "Date format standardization"
+      - "Missing value imputation"
+      - "Outlier detection and flagging"
+      - "Schema validation and enforcement"
+      - "Automatic backups before repairs"
+      - "Data quality metrics calculation"
+
+    capabilities:
+      autonomy_level: "MEDIUM-HIGH"
+      decision_making: "Rule-based + statistical thresholds"
+      state_persistence: "SQLite (quality_issues.db)"
+      communication_mode: "Event-driven alerts"
+      repair_authority: "Auto-repair with audit trail"
+
+    inputs:
+      - "Raw data from DataIngestionAgent"
+      - "Quality check requests from OrchestratorAgent"
+      - "User-defined validation rules"
+      - "Historical data for comparison"
+
+    outputs:
+      - "Cleaned DataFrames"
+      - "Quality reports and alerts"
+      - "Repair action logs"
+      - "Data quality score (0-100)"
+
+    dependencies:
+      upstream: ["DataIngestionAgent", "OrchestratorAgent"]
+      downstream: ["MLTrainingAgent", "VisualizationAgent"]
+
+    implementation:
+      base_class: "BaseAgent"
+      modules_to_refactor: ["core/data_maintenance.py"]
+      libraries: ["pandas", "great_expectations", "pandera"]
+      concurrency: "Single-threaded with queued operations"
+
+    risks:
+      - risk: "Aggressive auto-repair corrupting data"
+        severity: "HIGH"
+        mitigation: "Require confirmation for destructive ops, version all changes"
+      - risk: "Performance impact on large datasets"
+        severity: "MEDIUM"
+        mitigation: "Incremental validation, parallel chunk processing"
+
+  - id: "A04"
+    name: "MLTrainingAgent"
+    category: "ml_layer"
+    priority: "CRITICAL"
+    description: |
+      ML training specialist that consolidates 3 existing ML systems into a unified
+      training pipeline with hyperparameter optimization and model lifecycle management.
+
+    responsibilities:
+      - "Automated feature engineering"
+      - "Model training with cross-validation"
+      - "Hyperparameter optimization (Grid/Random/Bayesian)"
+      - "Model versioning and registry"
+      - "Performance benchmarking"
+      - "A/B testing new model architectures"
+      - "Automated retraining on data updates"
+
+    capabilities:
+      autonomy_level: "HIGH"
+      decision_making: "Bayesian optimization + performance-based selection"
+      state_persistence: "SQLite (models.db) + joblib artifacts"
+      communication_mode: "Training job events + model registration"
+      compute_scaling: "Multi-process for parallel training"
+
+    inputs:
+      - "Training datasets from DataQualityAgent"
+      - "Training job requests from OrchestratorAgent"
+      - "Hyperparameter search spaces"
+      - "Model architecture specifications"
+
+    outputs:
+      - "Trained model artifacts"
+      - "Model metadata and metrics"
+      - "Training progress events"
+      - "Model registration to PredictionAgent"
+
+    dependencies:
+      upstream: ["DataQualityAgent", "OrchestratorAgent"]
+      downstream: ["PredictionAgent", "ExperimentManagementAgent"]
+
+    implementation:
+      base_class: "BaseAgent"
+      modules_to_consolidate:
+        - "core/prediction_system.py"
+        - "core/modernized_prediction_system.py"
+        - "core/ml_experimental.py"
+      libraries: ["scikit-learn", "optuna", "mlflow", "joblib"]
+      concurrency: "ProcessPoolExecutor for parallel training"
+
+    risks:
+      - risk: "Overfitting on small lottery dataset"
+        severity: "HIGH"
+        mitigation: "Strict time-series CV, regularization, ensemble methods"
+      - risk: "Training time delays affecting predictions"
+        severity: "MEDIUM"
+        mitigation: "Async training jobs, cached models, incremental learning"
+      - risk: "Model drift over time"
+        severity: "MEDIUM"
+        mitigation: "Continuous monitoring, automated retraining triggers"
+
+  - id: "A05"
+    name: "PredictionAgent"
+    category: "ml_layer"
+    priority: "CRITICAL"
+    description: |
+      Prediction generation specialist that coordinates multiple models, produces
+      ensemble predictions, calibrates probabilities, and manages prediction storage.
+
+    responsibilities:
+      - "Load models from MLTrainingAgent"
+      - "Generate predictions using ensemble methods"
+      - "Probability calibration and confidence scoring"
+      - "Prediction versioning and auditing"
+      - "Real-time prediction serving"
+      - "Prediction history tracking"
+
+    capabilities:
+      autonomy_level: "MEDIUM"
+      decision_making: "Ensemble weighting + confidence filtering"
+      state_persistence: "SQLite (predictions.db)"
+      communication_mode: "Prediction request-response + events"
+      serving_mode: "Synchronous and asynchronous"
+
+    inputs:
+      - "Trained models from MLTrainingAgent"
+      - "Prediction requests (scheduled or on-demand)"
+      - "Ensemble weighting strategies"
+      - "Probability calibration parameters"
+
+    outputs:
+      - "Prediction sets with confidence scores"
+      - "Ensemble metadata"
+      - "Prediction success/failure events"
+      - "Performance metrics (prediction accuracy)"
+
+    dependencies:
+      upstream: ["MLTrainingAgent", "OrchestratorAgent"]
+      downstream: ["VisualizationAgent", "LLMInterfaceAgent"]
+
+    implementation:
+      base_class: "BaseAgent"
+      modules_to_refactor: ["core/persistent_model_predictions.py"]
+      libraries: ["scikit-learn", "numpy", "pandas"]
+      concurrency: "ThreadPoolExecutor for parallel model inference"
+
+    risks:
+      - risk: "Model loading latency on cold start"
+        severity: "MEDIUM"
+        mitigation: "Pre-load models on agent startup, implement model caching"
+      - risk: "Inconsistent predictions across models"
+        severity: "LOW"
+        mitigation: "Use deterministic seed, version control all inputs"
+
+  - id: "A06"
+    name: "ExperimentManagementAgent"
+    category: "ml_layer"
+    priority: "MEDIUM"
+    description: |
+      Research and experimentation coordinator that tracks ML experiments, manages
+      artifacts, compares results, and provides reproducibility infrastructure.
+
+    responsibilities:
+      - "Experiment planning and job scheduling"
+      - "Hyperparameter search orchestration"
+      - "Metrics collection and visualization"
+      - "Artifact storage and versioning"
+      - "Result comparison and ranking"
+      - "Reproducibility logging (code/data/config snapshots)"
+
+    capabilities:
+      autonomy_level: "MEDIUM"
+      decision_making: "Experiment planning with Pareto optimization"
+      state_persistence: "SQLite (experiments.db)"
+      communication_mode: "Experiment lifecycle events"
+      artifact_storage: "Local filesystem + S3-compatible (future)"
+
+    inputs:
+      - "Experiment definitions from users or MLTrainingAgent"
+      - "Training results from MLTrainingAgent"
+      - "Metrics from PredictionAgent"
+
+    outputs:
+      - "Experiment tracking dashboards"
+      - "Best model recommendations"
+      - "Artifact retrieval APIs"
+      - "Reproducibility reports"
+
+    dependencies:
+      upstream: ["MLTrainingAgent", "PredictionAgent"]
+      downstream: ["VisualizationAgent"]
+
+    implementation:
+      base_class: "BaseAgent"
+      modules_to_enhance: ["core/experiment_tracker.py"]
+      libraries: ["mlflow", "wandb", "tensorboard"]
+      concurrency: "Single-threaded event processor"
+
+    risks:
+      - risk: "Storage costs for large artifact collections"
+        severity: "LOW"
+        mitigation: "Implement retention policies, compress artifacts, use deduplication"
+
+  - id: "A07"
+    name: "LLMInterfaceAgent"
+    category: "interface_layer"
+    priority: "MEDIUM"
+    description: |
+      Natural language interface that processes user queries, routes to appropriate
+      agents, synthesizes responses, and manages multi-provider LLM coordination.
+
+    responsibilities:
+      - "Natural language query understanding"
+      - "Intent classification and routing"
+      - "Context management for conversations"
+      - "Multi-provider LLM orchestration (OpenAI, Anthropic)"
+      - "Response caching and cost optimization"
+      - "Code generation for custom analyses"
+
+    capabilities:
+      autonomy_level: "MEDIUM"
+      decision_making: "LLM-based intent classification + rule routing"
+      state_persistence: "SQLite (conversations.db)"
+      communication_mode: "RPC to query agents + async streaming"
+      context_window: "Sliding window with summarization"
+
+    inputs:
+      - "User natural language queries"
+      - "System state and metrics for context"
+      - "Agent capabilities registry"
+
+    outputs:
+      - "Natural language responses"
+      - "Generated code snippets"
+      - "Agent routing decisions"
+      - "Usage and cost metrics"
+
+    dependencies:
+      upstream: ["OrchestratorAgent", "ALL_AGENTS"]
+      downstream: ["VisualizationAgent"]
+
+    implementation:
+      base_class: "BaseAgent"
+      modules_to_enhance: ["core/llm_query.py"]
+      libraries: ["openai", "anthropic", "langchain", "tiktoken"]
+      concurrency: "Async I/O for LLM calls"
+
+    risks:
+      - risk: "High API costs from unoptimized queries"
+        severity: "MEDIUM"
+        mitigation: "Aggressive caching, prompt optimization, token budgets"
+      - risk: "Hallucinated responses misleading users"
+        severity: "HIGH"
+        mitigation: "Ground responses in actual data, show confidence scores"
+
+  - id: "A08"
+    name: "VisualizationAgent"
+    category: "interface_layer"
+    priority: "MEDIUM"
+    description: |
+      Visualization and reporting specialist that generates charts, dashboards,
+      and exports based on data from all other agents.
+
+    responsibilities:
+      - "Chart generation (plotly, altair)"
+      - "Dashboard composition and layout"
+      - "Report generation (PDF, HTML)"
+      - "Data export management"
+      - "Visualization template library"
+      - "Interactive exploration interfaces"
+
+    capabilities:
+      autonomy_level: "LOW"
+      decision_making: "Template selection based on data type"
+      state_persistence: "SQLite (visualizations.db)"
+      communication_mode: "Request-response"
+      rendering: "Server-side or client-side"
+
+    inputs:
+      - "Visualization requests with data specifications"
+      - "Data from any agent"
+      - "User preferences and templates"
+
+    outputs:
+      - "Chart specifications (JSON)"
+      - "Rendered visualizations (PNG, SVG, HTML)"
+      - "Dashboard configurations"
+      - "Export files"
+
+    dependencies:
+      upstream: ["ALL_AGENTS"]
+      downstream: []
+
+    implementation:
+      base_class: "BaseAgent"
+      modules_to_create: ["NEW - consolidate viz logic"]
+      libraries: ["plotly", "altair", "matplotlib", "reportlab"]
+      concurrency: "ThreadPoolExecutor for parallel rendering"
+
+    risks:
+      - risk: "Performance issues with large datasets"
+        severity: "MEDIUM"
+        mitigation: "Data sampling, progressive rendering, caching"
+
+communication_infrastructure:
+  message_bus:
+    technology: "Redis Pub/Sub (development) → RabbitMQ (production)"
+    patterns:
+      - "Publish-Subscribe for event broadcasting"
+      - "Request-Reply for synchronous operations"
+      - "Task Queue for job distribution"
+
+    message_schema:
+      format: "JSON with strict schema validation"
+      required_fields:
+        - "message_id (UUID)"
+        - "sender_agent_id"
+        - "timestamp (ISO 8601)"
+        - "message_type (event|command|query|response)"
+        - "payload (schema versioned)"
+      optional_fields:
+        - "correlation_id (for request-response)"
+        - "priority (0-10)"
+        - "ttl (seconds)"
+
+    topics:
+      - "agent.lifecycle (start, stop, health)"
+      - "data.ingestion (new_data, validation_complete)"
+      - "data.quality (issues_found, repair_complete)"
+      - "ml.training (job_start, job_complete, model_registered)"
+      - "ml.prediction (prediction_request, prediction_complete)"
+      - "experiment (run_start, run_complete)"
+      - "system.alerts (error, warning, info)"
+
+  shared_memory:
+    primary_store: "SQLite (development) → PostgreSQL (production)"
+    schema_organization:
+      - "Core tables: lottery_data, predictions, models, experiments"
+      - "Agent tables: {agent_name}_state, {agent_name}_logs"
+      - "Shared tables: events, tasks, artifacts"
+
+    access_patterns:
+      - "ORM-based (SQLAlchemy) for complex queries"
+      - "Direct SQL for performance-critical paths"
+      - "Connection pooling for concurrency"
+
+    consistency_model: "Eventual consistency for analytics, Strong for transactions"
+
+  rpc_interface:
+    protocol: "gRPC (performance) or REST (simplicity)"
+    use_cases:
+      - "Synchronous prediction requests"
+      - "Agent health checks"
+      - "Configuration updates"
+
+    authentication: "API keys + JWT tokens"
+    rate_limiting: "Token bucket per agent"
+
+workflows:
+  - name: "Autonomous Data Update Pipeline"
+    trigger: "Scheduled (daily) or manual"
+    participants: ["OrchestratorAgent", "DataIngestionAgent", "DataQualityAgent", "MLTrainingAgent"]
+    steps:
+      - step: 1
+        agent: "OrchestratorAgent"
+        action: "Schedule data ingestion job"
+        output: "Task published to data.ingestion topic"
+
+      - step: 2
+        agent: "DataIngestionAgent"
+        action: "Fetch new data from sources"
+        output: "Raw data + ingestion event"
+
+      - step: 3
+        agent: "DataQualityAgent"
+        action: "Validate and clean data"
+        output: "Cleaned data + quality report"
+
+      - step: 4
+        agent: "MLTrainingAgent"
+        action: "Detect if retraining needed (data drift check)"
+        decision: "IF drift > threshold THEN retrain ELSE skip"
+        output: "Training job or skip event"
+
+      - step: 5
+        agent: "OrchestratorAgent"
+        action: "Log workflow completion"
+        output: "Workflow summary event"
+
+    error_handling:
+      - "Any step failure triggers rollback"
+      - "Alert to system admins"
+      - "Retry with exponential backoff (3 attempts)"
+
+    success_criteria: "Data loaded AND quality score > 95 AND (retraining complete OR not needed)"
+
+  - name: "ML Model Training and Deployment"
+    trigger: "Data update OR manual request OR scheduled (weekly)"
+    participants: ["OrchestratorAgent", "MLTrainingAgent", "ExperimentManagementAgent", "PredictionAgent"]
+    steps:
+      - step: 1
+        agent: "OrchestratorAgent"
+        action: "Create training job with hyperparameters"
+        output: "Training task"
+
+      - step: 2
+        agent: "MLTrainingAgent"
+        action: "Train multiple models in parallel"
+        output: "Model artifacts + metrics"
+
+      - step: 3
+        agent: "ExperimentManagementAgent"
+        action: "Log experiment results"
+        output: "Experiment record"
+
+      - step: 4
+        agent: "MLTrainingAgent"
+        action: "Select best model based on validation metrics"
+        output: "Champion model"
+
+      - step: 5
+        agent: "PredictionAgent"
+        action: "Load new champion model"
+        output: "Model registered and ready"
+
+      - step: 6
+        agent: "OrchestratorAgent"
+        action: "Publish model deployment event"
+        output: "System-wide notification"
+
+    error_handling:
+      - "Training failures logged but don't block other models"
+      - "If all models fail, keep existing champion"
+      - "Alert on performance regression"
+
+    success_criteria: "At least 1 model trained AND performance >= baseline AND deployed"
+
+  - name: "Prediction Generation and Serving"
+    trigger: "User request OR scheduled (before each drawing)"
+    participants: ["PredictionAgent", "MLTrainingAgent", "VisualizationAgent"]
+    steps:
+      - step: 1
+        agent: "PredictionAgent"
+        action: "Retrieve current champion models"
+        output: "Model ensemble"
+
+      - step: 2
+        agent: "PredictionAgent"
+        action: "Generate predictions from each model"
+        output: "Individual predictions"
+
+      - step: 3
+        agent: "PredictionAgent"
+        action: "Combine via weighted ensemble"
+        output: "Final predictions with confidence"
+
+      - step: 4
+        agent: "PredictionAgent"
+        action: "Store predictions to database"
+        output: "Persisted predictions"
+
+      - step: 5
+        agent: "VisualizationAgent"
+        action: "Generate prediction visualizations"
+        output: "Charts and dashboards"
+
+    error_handling:
+      - "If model loading fails, use cached predictions"
+      - "If all models fail, return historical baseline"
+
+    success_criteria: "Predictions generated AND stored AND visualized"
+
+deployment_architecture:
+  containerization:
+    strategy: "One container per agent + shared services"
+    base_image: "python:3.11-slim"
+    orchestration: "Docker Compose (dev) → Kubernetes (production)"
+
+    containers:
+      - name: "orchestrator"
+        image: "lotto-orchestrator:latest"
+        replicas: 1
+        resources:
+          cpu: "500m"
+          memory: "512Mi"
+
+      - name: "data-ingestion"
+        image: "lotto-data-ingestion:latest"
+        replicas: 1
+        resources:
+          cpu: "250m"
+          memory: "256Mi"
+
+      - name: "data-quality"
+        image: "lotto-data-quality:latest"
+        replicas: 1
+        resources:
+          cpu: "500m"
+          memory: "512Mi"
+
+      - name: "ml-training"
+        image: "lotto-ml-training:latest"
+        replicas: 1
+        resources:
+          cpu: "2000m"
+          memory: "4Gi"
+
+      - name: "prediction"
+        image: "lotto-prediction:latest"
+        replicas: 2
+        resources:
+          cpu: "500m"
+          memory: "1Gi"
+
+      - name: "experiment-management"
+        image: "lotto-experiment:latest"
+        replicas: 1
+        resources:
+          cpu: "250m"
+          memory: "512Mi"
+
+      - name: "llm-interface"
+        image: "lotto-llm:latest"
+        replicas: 1
+        resources:
+          cpu: "500m"
+          memory: "512Mi"
+
+      - name: "visualization"
+        image: "lotto-visualization:latest"
+        replicas: 2
+        resources:
+          cpu: "500m"
+          memory: "512Mi"
+
+      - name: "redis"
+        image: "redis:7-alpine"
+        replicas: 1
+        resources:
+          cpu: "250m"
+          memory: "256Mi"
+
+      - name: "postgres"
+        image: "postgres:15-alpine"
+        replicas: 1
+        resources:
+          cpu: "500m"
+          memory: "1Gi"
+
+    networking:
+      - "Service mesh for inter-agent communication"
+      - "Ingress for external UI access"
+      - "Internal DNS for service discovery"
+
+  configuration_management:
+    strategy: "Environment variables + ConfigMaps + Secrets"
+    config_sources:
+      - "Default configs in code"
+      - "Environment-specific overrides (dev/staging/prod)"
+      - "Secrets for API keys (Vault or K8s Secrets)"
+
+    hot_reload: "Supported for non-critical configs"
+
+  observability:
+    logging:
+      standard: "Structured JSON logs to stdout"
+      aggregation: "ELK Stack or Loki"
+      retention: "30 days hot, 1 year cold"
+
+    metrics:
+      collector: "Prometheus"
+      visualization: "Grafana"
+      key_metrics:
+        - "Agent health (uptime, restart count)"
+        - "Message queue depth"
+        - "Task processing latency"
+        - "Model training duration"
+        - "Prediction accuracy over time"
+        - "Resource utilization (CPU, memory)"
+
+    tracing:
+      system: "OpenTelemetry + Jaeger"
+      propagation: "Trace IDs in all messages"
+      sampling: "100% for errors, 10% for success"
+
+    alerting:
+      platform: "Alertmanager"
+      channels: "Slack, Email, PagerDuty"
+      severities: "Critical (immediate), High (15min), Medium (1hr)"
+
+testing_strategy:
+  unit_tests:
+    framework: "pytest"
+    coverage_target: "85%"
+    scope: "Individual agent methods"
+    mocking: "Agent dependencies and external services"
+
+  integration_tests:
+    framework: "pytest + testcontainers"
+    scope: "Multi-agent workflows"
+    environment: "Dockerized test environment"
+    data: "Synthetic fixtures"
+
+  end_to_end_tests:
+    framework: "pytest + selenium"
+    scope: "Full user journeys"
+    environment: "Staging cluster"
+    frequency: "Pre-deployment"
+
+  performance_tests:
+    framework: "locust or k6"
+    scenarios:
+      - "Concurrent prediction requests"
+      - "Bulk data ingestion"
+      - "Model training under load"
+    metrics:
+      - "Throughput (requests/sec)"
+      - "Latency (p50, p95, p99)"
+      - "Resource utilization"
+
+  chaos_testing:
+    framework: "chaos-mesh or toxiproxy"
+    experiments:
+      - "Random agent restarts"
+      - "Network partitions"
+      - "Database connection failures"
+      - "Message bus delays"
+    success_criteria: "System degrades gracefully, no data loss"
+
+security_considerations:
+  authentication:
+    inter_agent: "Mutual TLS certificates"
+    external_api: "JWT tokens with role-based access"
+    user_interface: "OAuth2 + OIDC (future)"
+
+  authorization:
+    model: "Role-Based Access Control (RBAC)"
+    roles:
+      - "admin: Full system access"
+      - "analyst: Read data, request predictions"
+      - "viewer: Read-only access"
+
+  data_protection:
+    at_rest: "SQLite database encryption (SQLCipher)"
+    in_transit: "TLS 1.3 for all network communication"
+    secrets: "HashiCorp Vault or AWS Secrets Manager"
+
+  input_validation:
+    - "Schema validation for all messages"
+    - "Sanitization of user inputs"
+    - "Rate limiting to prevent DoS"
+
+  audit_logging:
+    - "All agent actions logged with user context"
+    - "Immutable audit log (append-only)"
+    - "Retention: 7 years for compliance"
+
+risk_analysis:
+  technical_risks:
+    - id: "TR-001"
+      risk: "Message bus failure causing system-wide outage"
+      severity: "CRITICAL"
+      probability: "LOW"
+      impact: "Complete system unavailability"
+      mitigation:
+        primary: "Implement message bus clustering with failover"
+        secondary: "Circuit breakers in agents to degrade gracefully"
+        monitoring: "Alert on message bus health degradation"
+
+    - id: "TR-002"
+      risk: "Database bottleneck under concurrent agent load"
+      severity: "HIGH"
+      probability: "MEDIUM"
+      impact: "Slow response times, task backlog"
+      mitigation:
+        primary: "Connection pooling with optimized pool size"
+        secondary: "Read replicas for query-heavy agents"
+        monitoring: "Track connection pool saturation and query latency"
+
+    - id: "TR-003"
+      risk: "ML model degradation due to concept drift"
+      severity: "HIGH"
+      probability: "HIGH"
+      impact: "Poor prediction quality over time"
+      mitigation:
+        primary: "Continuous monitoring of prediction accuracy"
+        secondary: "Automated retraining triggers on drift detection"
+        monitoring: "Track model performance metrics weekly"
+
+    - id: "TR-004"
+      risk: "Agent deadlock in complex workflows"
+      severity: "MEDIUM"
+      probability: "MEDIUM"
+      impact: "Workflow stalls, requires manual intervention"
+      mitigation:
+        primary: "Timeout mechanisms for all inter-agent calls"
+        secondary: "Deadlock detection in OrchestratorAgent"
+        monitoring: "Alert on workflows exceeding expected duration"
+
+    - id: "TR-005"
+      risk: "Data corruption from concurrent writes"
+      severity: "HIGH"
+      probability: "LOW"
+      impact: "Inconsistent system state, incorrect predictions"
+      mitigation:
+        primary: "Database transactions with proper isolation levels"
+        secondary: "Optimistic locking for critical records"
+        monitoring: "Data integrity checks in DataQualityAgent"
+
+  operational_risks:
+    - id: "OR-001"
+      risk: "Increased operational complexity requiring specialized skills"
+      severity: "MEDIUM"
+      probability: "HIGH"
+      impact: "Higher maintenance costs, slower incident resolution"
+      mitigation:
+        primary: "Comprehensive documentation and runbooks"
+        secondary: "Observability tooling for troubleshooting"
+        monitoring: "Track mean time to resolution (MTTR)"
+
+    - id: "OR-002"
+      risk: "Cost overruns from LLM API usage"
+      severity: "MEDIUM"
+      probability: "MEDIUM"
+      impact: "Budget exceeded, service throttling"
+      mitigation:
+        primary: "Token budgets and rate limiting per agent"
+        secondary: "Aggressive response caching"
+        monitoring: "Real-time cost tracking dashboard"
+
+  business_risks:
+    - id: "BR-001"
+      risk: "Over-engineering for current scale"
+      severity: "MEDIUM"
+      probability: "MEDIUM"
+      impact: "Development time and complexity vs. limited ROI"
+      mitigation:
+        primary: "Phased rollout starting with critical agents"
+        secondary: "Maintain monolithic fallback for 6 months"
+        monitoring: "Track adoption and performance improvements"
+
+assumptions:
+  data_assumptions:
+    - "Historical lottery data is stationary (no game rule changes)"
+    - "Data volume remains < 100K records for foreseeable future"
+    - "New data arrives daily at predictable times"
+    - "Data quality issues are < 5% of records"
+
+  technical_assumptions:
+    - "Single-server deployment sufficient for MVP agent system"
+    - "SQLite → PostgreSQL migration occurs before 1M records"
+    - "Agent communication latency < 100ms on same network"
+    - "Python GIL not a bottleneck for I/O-heavy agents"
+
+  operational_assumptions:
+    - "24/7 uptime not required for MVP (daily batch acceptable)"
+    - "Manual monitoring acceptable initially"
+    - "Development team has Docker/K8s experience"
+    - "Cloud deployment budget available (estimated $200-500/month)"
+
+  business_assumptions:
+    - "Users accept increased system complexity for better predictions"
+    - "Autonomous operation preferred over manual triggers"
+    - "Agent army provides measurable accuracy improvement"
+
+implementation_roadmap:
+  phase_1:
+    name: "Foundation (Weeks 1-3)"
+    goal: "Core infrastructure and 2 critical agents"
+    deliverables:
+      - "BaseAgent abstract class with lifecycle methods"
+      - "Message bus setup (Redis)"
+      - "Database migration to PostgreSQL"
+      - "OrchestratorAgent (basic task scheduling)"
+      - "DataIngestionAgent (refactor existing code)"
+      - "Unit test framework and CI/CD pipeline"
+
+    success_criteria:
+      - "Automated data ingestion working end-to-end"
+      - "Agents communicate via message bus"
+      - "80% test coverage for new code"
+
+  phase_2:
+    name: "ML Core (Weeks 4-6)"
+    goal: "Consolidate ML systems and enable autonomous training"
+    deliverables:
+      - "MLTrainingAgent (consolidate 3 existing systems)"
+      - "PredictionAgent (unified prediction interface)"
+      - "DataQualityAgent (enhance existing)"
+      - "Automated training workflow"
+      - "Model registry"
+
+    success_criteria:
+      - "Single ML codebase with no duplication"
+      - "Automated retraining on data updates"
+      - "Prediction accuracy >= baseline monolithic system"
+
+  phase_3:
+    name: "Intelligence & Interface (Weeks 7-8)"
+    goal: "User-facing capabilities and advanced features"
+    deliverables:
+      - "LLMInterfaceAgent (enhanced query system)"
+      - "ExperimentManagementAgent (MLflow integration)"
+      - "VisualizationAgent (dashboard generation)"
+      - "System-wide observability (Prometheus + Grafana)"
+
+    success_criteria:
+      - "Natural language queries working"
+      - "Experiment tracking dashboard live"
+      - "Full system metrics visible"
+
+  phase_4:
+    name: "Production Hardening (Weeks 9-10)"
+    goal: "Reliability, security, and performance optimization"
+    deliverables:
+      - "Fault tolerance mechanisms (retries, circuit breakers)"
+      - "Security hardening (TLS, secrets management)"
+      - "Performance optimization"
+      - "Complete documentation"
+      - "Production deployment playbook"
+
+    success_criteria:
+      - "System passes chaos testing"
+      - "Security audit completed"
+      - "Production deployment successful"
+
+success_metrics:
+  technical_kpis:
+    - metric: "System Availability"
+      target: "99.5% uptime"
+      measurement: "Prometheus uptime monitoring"
+
+    - metric: "Prediction Latency"
+      target: "< 2 seconds p95"
+      measurement: "OpenTelemetry traces"
+
+    - metric: "Agent Task Success Rate"
+      target: "> 99%"
+      measurement: "Task completion events"
+
+    - metric: "Code Test Coverage"
+      target: "> 85%"
+      measurement: "pytest-cov reports"
+
+  ml_kpis:
+    - metric: "Model Training Frequency"
+      target: "Automatic retraining weekly"
+      measurement: "MLTrainingAgent logs"
+
+    - metric: "Prediction Accuracy Improvement"
+      target: "> 5% vs baseline"
+      measurement: "Backtesting on historical draws"
+
+    - metric: "Model Deployment Time"
+      target: "< 10 minutes from training completion"
+      measurement: "Workflow duration metrics"
+
+  operational_kpis:
+    - metric: "Mean Time to Recovery (MTTR)"
+      target: "< 15 minutes"
+      measurement: "Incident logs"
+
+    - metric: "Deployment Frequency"
+      target: "Daily (CD pipeline)"
+      measurement: "CI/CD metrics"
+
+    - metric: "LLM API Cost"
+      target: "< $100/month"
+      measurement: "Usage tracking"
+
+open_questions:
+  - question: "Should we migrate to a full service mesh (Istio) or keep simple service discovery?"
+    impact: "Medium - affects complexity and observability"
+    decision_by: "End of Phase 1"
+
+  - question: "PostgreSQL or stay with SQLite + file replication?"
+    impact: "High - affects scalability and deployment architecture"
+    decision_by: "Before Phase 1 starts"
+
+  - question: "Custom orchestrator or adopt existing (Airflow, Prefect, Temporal)?"
+    impact: "High - affects development time and flexibility"
+    decision_by: "End of Phase 1"
+
+  - question: "Real-time web scraping vs API partnership with lottery authority?"
+    impact: "Medium - affects data freshness and reliability"
+    decision_by: "Phase 2"
+
+next_steps:
+  immediate:
+    - "Submit design for Red Team adversarial review"
+    - "Set up development environment (Docker Compose)"
+    - "Create BaseAgent abstract class prototype"
+    - "Design database schema for agent_system.db"
+
+  short_term:
+    - "Implement OrchestratorAgent MVP"
+    - "Refactor DataIngestionAgent from existing code"
+    - "Set up message bus (Redis)"
+    - "Create CI/CD pipeline (GitHub Actions)"
+
+  dependencies:
+    - "Approval of this design by stakeholders"
+    - "Red Team review and feedback incorporation"
+    - "Infrastructure provisioning (cloud or local)"
+    - "API key acquisition (OpenAI, Anthropic)"
+
+appendix:
+  glossary:
+    agent: "Autonomous software component with decision-making capability"
+    orchestrator: "Coordination agent managing task distribution and lifecycle"
+    message_bus: "Publish-subscribe infrastructure for inter-agent communication"
+    ensemble: "Combination of multiple ML models for improved predictions"
+    concept_drift: "Change in statistical properties of prediction target over time"
+    circuit_breaker: "Pattern to prevent cascading failures by detecting faults"
+
+  references:
+    - "Multi-Agent Systems: A Modern Approach (Wooldridge, 2009)"
+    - "Designing Data-Intensive Applications (Kleppmann, 2017)"
+    - "Building Microservices (Newman, 2021)"
+    - "MLOps: Continuous Delivery for Machine Learning (Gift & Deza, 2021)"
+
+  contact:
+    technical_lead: "AI Engineering Team"
+    review_panel: "Red Team Panel (TBD)"
+    stakeholders: "Product Owner, CTO"
