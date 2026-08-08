@@ -445,7 +445,10 @@ def execute_code_safely(code: str, df: pd.DataFrame) -> Dict:
         import numpy as np
         import matplotlib.pyplot as plt
         from collections import Counter
-        import resource
+        try:
+            import resource
+        except ImportError:
+            resource = None
         import tracemalloc
         
         # Request high memory for the execution (516MB)
@@ -453,12 +456,13 @@ def execute_code_safely(code: str, df: pd.DataFrame) -> Dict:
         memory_bytes = memory_mb * 1024 * 1024
         
         # Try to increase memory limits if platform supports it
-        try:
-            # Try to raise the memory limit (soft, hard)
-            resource.setrlimit(resource.RLIMIT_AS, (memory_bytes, memory_bytes))
-        except (ValueError, AttributeError, resource.error):
-            # If setting memory limit fails, continue anyway
-            pass
+        if resource is not None:
+            try:
+                # Try to raise the memory limit (soft, hard)
+                resource.setrlimit(resource.RLIMIT_AS, (memory_bytes, memory_bytes))
+            except (ValueError, AttributeError, OSError):
+                # If setting memory limit fails, continue anyway
+                pass
         
         # Run garbage collection before execution
         gc.collect()
